@@ -1,0 +1,99 @@
+#!/bin/bash
+
+CONFIG_FILE="$HOME/.kkskills/config"
+
+COMMAND=$1
+shift
+
+# ===== help =====
+print_help() {
+  echo "kkskills - manage your agent skills"
+  echo ""
+  echo "Usage:"
+  echo "  kkskills init --path <skills-dir>"
+  echo "  kkskills add <skill> <target> [project-path] [--path <skills-dir>]"
+  echo "  kkskills remove <skill> <target> [project-path] [--path <skills-dir>]"
+  echo "  kkskills list [--path <skills-dir>]"
+  echo "  kkskills link [project-path] [--path <skills-dir>]"
+  echo "  kkskills doctor [project-path]"
+  echo ""
+}
+
+# ===== init 特殊处理 =====
+if [ "$COMMAND" = "init" ]; then
+  bash "$(dirname "$0")/../lib/init.sh" "$@"
+  exit $?
+fi
+
+# ===== 解析 --path =====
+SKILLS_PATH=""
+ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --path)
+      SKILLS_PATH="$2"
+      shift 2
+      ;;
+    *)
+      ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+set -- "${ARGS[@]}"
+
+# ===== 读取 config =====
+CONFIG_SKILLS_PATH=""
+
+if [ -f "$CONFIG_FILE" ]; then
+  source "$CONFIG_FILE"
+  CONFIG_SKILLS_PATH="$SKILLS_PATH"
+fi
+
+# ===== 计算最终路径 =====
+if [ -n "$SKILLS_PATH" ]; then
+  FINAL_SKILLS_PATH="$SKILLS_PATH"
+elif [ -n "$CONFIG_SKILLS_PATH" ]; then
+  FINAL_SKILLS_PATH="$CONFIG_SKILLS_PATH"
+else
+  echo "❌ No skills path configured"
+  echo "👉 Run: kkskills init --path <skills-dir>"
+  exit 1
+fi
+
+# ===== 校验路径 =====
+if [ ! -d "$FINAL_SKILLS_PATH" ]; then
+  echo "❌ Skills path does not exist: $FINAL_SKILLS_PATH"
+  exit 1
+fi
+
+export KKSKILLS_FINAL_PATH="$FINAL_SKILLS_PATH"
+
+# ===== 路由 =====
+case "$COMMAND" in
+  add)
+    bash "$(dirname "$0")/../lib/add.sh" "$@"
+    ;;
+  remove)
+    bash "$(dirname "$0")/../lib/remove.sh" "$@"
+    ;;
+  list)
+    bash "$(dirname "$0")/../lib/list.sh" "$@"
+    ;;
+  link)
+    bash "$(dirname "$0")/../lib/link.sh" "$@"
+    ;;
+  help|--help|-h|"")
+    print_help
+    ;;
+  doctor)
+    bash "$(dirname "$0")/../lib/doctor.sh" "$@"
+    ;;
+  *)
+    echo "❌ Unknown command: $COMMAND"
+    print_help
+    exit 1
+    ;;
+esac

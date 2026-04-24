@@ -1,0 +1,6 @@
+#!/bin/bash
+
+GLOBAL_SKILLS_DIR="$KKSKILLS_FINAL_PATH"
+
+echo "Available skills in $GLOBAL_SKILLS_DIR:"
+ls "$GLOBAL_SKILLS_DIR"
